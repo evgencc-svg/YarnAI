@@ -1,0 +1,19 @@
+{
+  "protocol": "858a4e9e6bceb7717957129c020c816d9f909ab60a7ef262bfd3fa42b0746a78",
+  "model": "gpt-5.6-terra",
+  "records": {},
+  "grades": {},
+  "charged_from_usage_usd": "0",
+  "unknown_charge_count": 0,
+  "by_split": {
+    "dev": {
+      "planned": 4,
+      "not_run": 4
+    },
+    "final": {
+      "planned": 12,
+      "not_run": 12
+    }
+  },
+  "cases": []
+}

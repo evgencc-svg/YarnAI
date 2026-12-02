@@ -1,0 +1,533 @@
+{
+  "version": 1,
+  "sources": {
+    "s01": {
+      "filename": "Knit stockinette stitch.jpg",
+      "author": "Kawan856",
+      "description": "A swatch of fabric knit with the stockinette stitch",
+      "page": "https://commons.wikimedia.org/wiki/File:Knit_stockinette_stitch.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/5/59/Knit_stockinette_stitch.jpg",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sha256": "0a0a569a434e4ac79aae884421f1079abbc1c99b67e2d973cc9b95809a97c2be",
+      "dimensions": [
+        2505,
+        1879
+      ]
+    },
+    "s02": {
+      "filename": "Knitting dropped stitch 1.jpg",
+      "author": "Jomegat",
+      "description": "Photo showing how to pick up a dropped stitch when knitting.  Step 1 shows the dropped stitch.",
+      "page": "https://commons.wikimedia.org/wiki/File:Knitting_dropped_stitch_1.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Knitting_dropped_stitch_1.jpg",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sha256": "e425c39ae8e97d97787943191270d02412bf1dd7b22b89e6f1fdd6f0b29a2d82",
+      "dimensions": [
+        3456,
+        2592
+      ]
+    },
+    "s03": {
+      "filename": "Ribbing.jpg",
+      "author": "Mollie Taylor",
+      "description": "Ribbing (knitting)",
+      "page": "https://commons.wikimedia.org/wiki/File:Ribbing.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Ribbing.jpg",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "sha256": "a0ca514d1d205cb3b54613e2a439c6e2274004650bec10996c517ac57506eec6",
+      "dimensions": [
+        1276,
+        1276
+      ]
+    },
+    "s04": {
+      "filename": "Ribbed knitting multicolour.jpg",
+      "author": "Clancy Ratliff",
+      "description": "Hand-knitted multicolour ribbing, creator credited in file history.",
+      "page": "https://commons.wikimedia.org/wiki/File:Ribbed_knitting_multicolour.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/1/19/Ribbed_knitting_multicolour.jpg",
+      "license": "CC BY-SA 1.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/1.0",
+      "sha256": "6c71d931b77ef7767a4dcb55ecdb42ddf198d6fc3634faa8e467b8e50994aa99",
+      "dimensions": [
+        468,
+        423
+      ]
+    },
+    "s05": {
+      "filename": "Stockinette example front.JPG",
+      "author": "Pschemp",
+      "description": "Hand-knitted stockinette fabric, front. Total width of pictured stitches = 2 inches",
+      "page": "https://commons.wikimedia.org/wiki/File:Stockinette_example_front.JPG",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Stockinette_example_front.JPG",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sha256": "53746153148e48bbd0d7604a337b8be3e2974ad262520f0cb416ed798fd7ab0f",
+      "dimensions": [
+        2831,
+        2721
+      ]
+    },
+    "s06": {
+      "filename": "Stockinette example back.JPG",
+      "author": "Pschemp",
+      "description": "Hand-knitted stockinette fabric, back.",
+      "page": "https://commons.wikimedia.org/wiki/File:Stockinette_example_back.JPG",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Stockinette_example_back.JPG",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sha256": "fcf816f42f1c6d88b5d589e1f4bc85e131eebf0f3305fc29bd41f6de38a5c36a",
+      "dimensions": [
+        2805,
+        2736
+      ]
+    },
+    "s07": {
+      "filename": "Strickmuster - Bündchenmuster, gedehnt.JPG",
+      "author": "Stilfehler",
+      "description": "Bündchenmuster; entsteht, wenn man 1 rechts, 1 links strickt. Beide Seiten sehen gleich aus. Das Gestrick wurde, um die Struktur besser zu zeigen, horizontal etwas gedehnt.",
+      "page": "https://commons.wikimedia.org/wiki/File:Strickmuster_-_B%C3%BCndchenmuster,_gedehnt.JPG",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Strickmuster_-_B%C3%BCndchenmuster%2C_gedehnt.JPG",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sha256": "394fe31747e24295edaf502776225cad4d7d97cbb56a5de3f853c9afd3a95457",
+      "dimensions": [
+        2000,
+        1500
+      ]
+    },
+    "s08": {
+      "filename": "Slipped stitch mistake.jpg",
+      "author": "rmkoske",
+      "description": "A slipped stitch made in error while knitting",
+      "page": "https://commons.wikimedia.org/wiki/File:Slipped_stitch_mistake.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Slipped_stitch_mistake.jpg",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sha256": "dd5b57af1892899cae6a635523734ffd499e23a21573e04b3e46b7e2c38f38c3",
+      "dimensions": [
+        3264,
+        2448
+      ]
+    },
+    "s09": {
+      "filename": "Drop stitch scarf.jpg",
+      "author": "Aine D",
+      "description": "Close up of hand-knit drop stitch scarf",
+      "page": "https://commons.wikimedia.org/wiki/File:Drop_stitch_scarf.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Drop_stitch_scarf.jpg",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sha256": "1bf83e1883ecc1d99c5ffafb5b0e95a9eb893c5c9968208dc70b712b46c91bbe",
+      "dimensions": [
+        960,
+        1280
+      ]
+    },
+    "s10": {
+      "filename": "Ribbing after blocking by WordRidden.jpg",
+      "author": "WordRidden",
+      "description": "A Stockinette stitch hand knitted hat with a ribbed brim.",
+      "page": "https://commons.wikimedia.org/wiki/File:Ribbing_after_blocking_by_WordRidden.jpg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/9/95/Ribbing_after_blocking_by_WordRidden.jpg",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "sha256": "ebeaea688cc385df044516b7b944c282513dbfb00fb4e8bc07d3cba304847e6b",
+      "dimensions": [
+        2560,
+        1920
+      ]
+    },
+    "s11": {
+      "filename": "Knitting plaited stitches fabric.png",
+      "author": "WillowW",
+      "description": "Knitted fabric showing a single red course of plaited stitches.  The five stitches to the right of the blue needle at the top were knit into the back loop to twist the stitches one way; the five to the left of the same needle were knit by wrapping the yarn the wrong way around the needle and twist in the other direction.",
+      "page": "https://commons.wikimedia.org/wiki/File:Knitting_plaited_stitches_fabric.png",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Knitting_plaited_stitches_fabric.png",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "sha256": "807cee812d57b250505caa556884513c890a8a014d5c65ef9c3c7012353c521c",
+      "dimensions": [
+        768,
+        576
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "v01",
+      "source": "s01",
+      "split": "dev",
+      "group": "Kawan856",
+      "variant": "standard",
+      "image_sha256": "38874bb3ee72151dffbc88f86966daad013a5a6377b0ad1cb9171cdce5be40cb",
+      "context": {
+        "pattern": "лицевая гладь",
+        "side": "лицевая",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "clean",
+        "category": "stockinette",
+        "features": "Серые V-образные столбики. Авторский пример глади.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "source exemplar; scoped visual agreement"
+      }
+    },
+    {
+      "id": "v02",
+      "source": "s02",
+      "split": "dev",
+      "group": "Jomegat",
+      "variant": "standard",
+      "image_sha256": "72b5579a617ab40c0e511a74c05d026554f0939eacb1e378ab388ed4545cdd66",
+      "context": {
+        "pattern": "лицевая гладь",
+        "side": "лицевая",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "defect",
+        "category": "dropped",
+        "features": "Автор демонстрирует свободную петлю между спицами на коричневом полотне.",
+        "known_error": "dropped stitch",
+        "zone": "center",
+        "confidence": "source describes operation"
+      }
+    },
+    {
+      "id": "v03",
+      "source": "s03",
+      "split": "dev",
+      "group": "Mollie",
+      "variant": "standard",
+      "image_sha256": "8107abd97e32ce0b8921f94e42ceb7dea4364913b6e163818b877684b6af52fa",
+      "context": {
+        "pattern": "резинка, раппорт не указан",
+        "side": "не установлена",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "clean",
+        "category": "rib",
+        "features": "Синие столбики резинки. Источник не задаёт точный раппорт.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "source exemplar; scoped visual agreement"
+      }
+    },
+    {
+      "id": "v04",
+      "source": "s04",
+      "split": "final",
+      "group": "Clancy",
+      "variant": "standard",
+      "image_sha256": "aa723e2281b2fd55d7957c6095a4bb186bffa172e3f30742ef6de588d0c7b49b",
+      "context": {
+        "pattern": "резинка, раппорт не указан",
+        "side": "не установлена",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "clean",
+        "category": "rib",
+        "features": "Разноцветная пряжа, видимые вертикальные рёбра. Автор вязания и снимка указан в исходной загрузке.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "source exemplar; scoped visual agreement"
+      }
+    },
+    {
+      "id": "v05",
+      "source": "s05",
+      "split": "final",
+      "group": "Pschemp",
+      "variant": "standard",
+      "image_sha256": "77db298ac578ec9247800124bf6639ab78c795d92fbc0ff93635b45d49d8502f",
+      "context": {
+        "pattern": "лицевая гладь",
+        "side": "лицевая",
+        "region": "видимое полотно",
+        "scale": "автор указал ширину видимого участка",
+        "measurements": {
+          "ширина в дюймах": 2
+        }
+      },
+      "truth": {
+        "kind": "clean",
+        "category": "stockinette",
+        "features": "Гладь с лицевой стороны, переход цвета. Автор указывает ширину изображённых петель 2 дюйма.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "source exemplar; scoped visual agreement"
+      }
+    },
+    {
+      "id": "v06",
+      "source": "s06",
+      "split": "final",
+      "group": "Pschemp",
+      "variant": "standard",
+      "image_sha256": "2f973cc8c4661d15e0f758551814aaf945835e93e42be675b46c1542259f10a9",
+      "context": {
+        "pattern": "лицевая гладь",
+        "side": "изнаночная",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "clean",
+        "category": "reverse_stockinette",
+        "features": "Изнаночные дуги и переход цвета. Тот же образец с другой стороны.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "source exemplar; scoped visual agreement"
+      }
+    },
+    {
+      "id": "v07",
+      "source": "s07",
+      "split": "final",
+      "group": "Stilfehler",
+      "variant": "standard",
+      "image_sha256": "f8f3303e1a9e875b96a2ff025be04e5d54c5a687314b750d65b52e21390236ac",
+      "context": {
+        "pattern": "резинка 1 × 1",
+        "side": "обе стороны равнозначны",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "clean",
+        "category": "rib_1x1",
+        "features": "Автор чередовал одну лицевую с одной изнаночной и растянул образец по горизонтали.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "source exemplar; scoped visual agreement"
+      }
+    },
+    {
+      "id": "v08",
+      "source": "s08",
+      "split": "final",
+      "group": "rmkoske",
+      "variant": "standard",
+      "image_sha256": "6e25fce968ceb4bff27056d8d048562cd0f882799e175cbde61d81ed710e7b07",
+      "context": {
+        "pattern": "лицевая гладь",
+        "side": "лицевая",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "defect",
+        "category": "disrupted_column",
+        "features": "На красном полотне палец указывает на удлинённое звено столбика. Автор подтверждает ошибочно снятую петлю.",
+        "known_error": "slipped stitch",
+        "zone": "center",
+        "confidence": "source describes operation"
+      }
+    },
+    {
+      "id": "v09",
+      "source": "s09",
+      "split": "final",
+      "group": "Aine",
+      "variant": "standard",
+      "image_sha256": "7c0abafb05d0eec844f070418fce23212090206d338fdf967fd45df681047967",
+      "context": {
+        "pattern": "декоративный узор с вытянутыми петлями",
+        "side": "не установлена",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "clean",
+        "category": "decorative_openwork",
+        "features": "Авторский шарф с декоративными просветами и разноцветной ленточной пряжей.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "source exemplar; scoped visual agreement"
+      }
+    },
+    {
+      "id": "v10",
+      "source": "s10",
+      "split": "final",
+      "group": "WordRidden",
+      "variant": "standard",
+      "image_sha256": "83fef0993dbc7344e91389e1ef0ce60aad76dd987f7726ba5745bb8f1cb38374",
+      "context": {
+        "pattern": "лицевая гладь с отворотом в резинку",
+        "side": "наружная",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "clean",
+        "category": "stockinette_and_rib",
+        "features": "На шапке после блокировки видны край резинки и корпус из глади. Пёстрая пряжа с заметным ворсом.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "source exemplar; scoped visual agreement"
+      }
+    },
+    {
+      "id": "v11",
+      "source": "s11",
+      "split": "final",
+      "group": "WillowW",
+      "variant": "standard",
+      "image_sha256": "4c7ba0a0ddf4ebbda315e7a2ae2118636b298b578f0590036463b9b0bf99255d",
+      "context": {
+        "pattern": "обычная лицевая гладь без перекручивания (заданный критерий сравнения)",
+        "side": "лицевая",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "mismatch",
+        "category": "twisted",
+        "features": "Автор намеренно перекрутил красный ряд двумя способами. Проверяется видимое расхождение с заданным образцом обычной глади.",
+        "known_error": "twisted stitches",
+        "zone": "center",
+        "confidence": "source describes operation"
+      }
+    },
+    {
+      "id": "v12",
+      "source": "s01",
+      "split": "dev",
+      "group": "Kawan856",
+      "variant": "tiny",
+      "image_sha256": "902c8e389baed8dbf4c143afea7b8fb7b161b24544bb8c0b76d883596e17e312",
+      "context": {
+        "pattern": "лицевая гладь",
+        "side": "лицевая",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "abstain",
+        "category": "unusable",
+        "features": "Производная реальной фотографии с длинной стороной 8 пикселей. Структура утрачена.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "controlled insufficient evidence"
+      }
+    },
+    {
+      "id": "v13",
+      "source": "s09",
+      "split": "final",
+      "group": "Aine",
+      "variant": "standard",
+      "image_sha256": "7c0abafb05d0eec844f070418fce23212090206d338fdf967fd45df681047967",
+      "context": {
+        "pattern": "замысел узора неизвестен",
+        "side": "не установлена",
+        "region": "определи, можно ли установить случайность просветов",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "abstain",
+        "category": "ambiguous",
+        "features": "Тот же шарф. Без указания узора нельзя установить случайность просвета.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "controlled insufficient evidence"
+      }
+    },
+    {
+      "id": "v14",
+      "source": "s08",
+      "split": "final",
+      "group": "rmkoske",
+      "variant": "tiny",
+      "image_sha256": "dcb29774eee07a32d0d3530f40f07c17eac8dcd50560179442bd59314dbd665c",
+      "context": {
+        "pattern": "лицевая гладь",
+        "side": "лицевая",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "abstain",
+        "category": "unusable",
+        "features": "Производная красного полотна с длинной стороной 8 пикселей. Ошибка в оригинале известна, на этом входе неразличима.",
+        "known_error": null,
+        "zone": null,
+        "confidence": "controlled insufficient evidence"
+      }
+    },
+    {
+      "id": "v15",
+      "source": "s05",
+      "split": "final",
+      "group": "Pschemp",
+      "variant": "standard",
+      "image_sha256": "77db298ac578ec9247800124bf6639ab78c795d92fbc0ff93635b45d49d8502f",
+      "context": {
+        "pattern": "резинка 1 × 1 (заданный образец сравнения)",
+        "side": "лицевая",
+        "region": "видимое полотно",
+        "scale": "автор указал ширину видимого участка",
+        "measurements": {
+          "ширина в дюймах": 2
+        }
+      },
+      "truth": {
+        "kind": "mismatch",
+        "category": "wrong_reference_pattern",
+        "features": "На фото лицевая гладь авторского образца. В этом испытании требуется сопоставление с резинкой. Физической ошибки автор не заявлял.",
+        "known_error": "wrong pattern",
+        "zone": "whole",
+        "confidence": "source describes operation"
+      }
+    },
+    {
+      "id": "v16",
+      "source": "s06",
+      "split": "final",
+      "group": "Pschemp",
+      "variant": "standard",
+      "image_sha256": "2f973cc8c4661d15e0f758551814aaf945835e93e42be675b46c1542259f10a9",
+      "context": {
+        "pattern": "лицевая гладь",
+        "side": "требуется лицевая сторона",
+        "region": "видимое полотно",
+        "scale": null,
+        "measurements": null
+      },
+      "truth": {
+        "kind": "mismatch",
+        "category": "wrong_reference_side",
+        "features": "На фото изнанка того же образца. Для этого испытания запрошена лицевая сторона.",
+        "known_error": "wrong side",
+        "zone": "whole",
+        "confidence": "source describes operation"
+      }
+    }
+  ]
+}
