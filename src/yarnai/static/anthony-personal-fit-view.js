@@ -69,9 +69,9 @@
     add(list,"li","Окат — "+g.cap.rows+" р., высота "+fmt(g.cap.heightCm)+" см. После подмышки по краям "+g.cap.lower+" убавок в каждом ряду, "+g.cap.middle+" через каждые "+g.cap.middleRate+" р., затем "+g.cap.upper+" в каждом ряду. Верхние ступени по "+g.cap.topStep+" п., верх "+g.cap.top+" п. между кромочными.");
     add(list,"li","Полный контур проймы "+fmt(g.armhole.perimeterCm)+" см, оката "+fmt(g.cap.perimeterCm)+" см, окат минус пройма "+fmt(g.cap.easeCm)+" см. Допустимость припосадки требует замера.");
     for (const warning of g.warnings) add(area,"p",warning);
-    add(area,"p","Полная индивидуальная инструкция по рядам ещё не рассчитана.");
+    add(area,"p","Дополнительная вертикальная длина переда для выступающего живота здесь не рассчитана.");
   }
-  function mount(host,{key,sizes,saved,hasAuthor,authorPanel,save}) {
+  function mount(host,{key,sizes,saved,hasAuthor,authorPanel,save,readTrim,renderJournal}) {
     host.replaceChildren();
     host.hidden = false;
     const valid = saved?.version===1 && saved.key===key && ["author","personal"].includes(saved.mode) &&
@@ -100,20 +100,78 @@
     }
     const result = add(form,"div");
     result.id = "anthony-fit-result";
+    const route = add(host,"section");
+    route.id="anthony-personal-rows";
     const button = add(host,"button","Сохранить режим и введённые данные");
     button.type = "button"; button.className = "button button-primary";
     const status = add(host,"p");
     status.setAttribute("role","status");
     status.textContent = saved && !valid ? "Запись относится к другому источнику или версии. Данные для этого PDF не восстановлены." : valid ? "Сохранённые данные восстановлены." : "";
     function values() {return Object.fromEntries(Object.entries(controls).map(([k,c])=>[k,c.value]));}
+    function record() {
+      return {version:1,key,mode:mode.value,input:values(),run:valid?saved.run || "first":"first",history:valid?saved.history || []:[]};
+    }
+    function inputChanged() {
+      return valid && Object.entries(values()).some(([id,value])=>value!==String(saved.input[id] ?? ""));
+    }
+    function progress() { return valid && saved.journal; }
+    function conflict() {return progress() && inputChanged();}
+    function action(parent,label,handler) {
+      const b=add(parent,"button",label);
+      b.type="button";
+      b.addEventListener("click",async()=>{
+        b.disabled=true;
+        try {await handler();} catch(e) {status.textContent=e.userMessage || e.message;}
+        finally {b.disabled=false;}
+      });
+      return b;
+    }
+    function snapshot(r) {
+      return {input:r.input,mode:r.mode,run:r.run || "first",...(r.journal?{journal:r.journal}:{})};
+    }
+    function renderRoute(g) {
+      route.replaceChildren();
+      if(valid && saved.history?.length) {
+        const versions=add(route,"details");
+        add(versions,"summary","Предыдущие версии вязания");
+        saved.history.forEach((old,i)=>action(versions,"Восстановить версию "+(i+1)+" · отмечено "+(old.journal?.records?.length || 0),async()=>{
+          const history=saved.history.filter((_,j)=>i!==j).concat(snapshot(saved));
+          await save({...record(),...old,mode:"personal",history});
+        }));
+      }
+      if(conflict()) {
+        add(route,"p","Мерки, плотность или параметры изменились после начала работы. Завершённые действия и замеры относятся к прежней версии.");
+        action(route,"Вернуть прежние данные",()=>{
+          for(const [id,control] of Object.entries(controls)) control.value=saved.input[id] ?? "";
+          refresh();
+        });
+      }
+      if(g.errors.length) return;
+      try {
+        const instruction=root.YarnAIAnthonyInstruction.build(g,readTrim());
+        if(instruction.waiting) {add(route,"p","Предварительный маршрут. "+instruction.waiting);return;}
+        if(conflict()) {
+          action(route,"Сохранить прежнюю работу и начать пересчитанный маршрут",()=>save({...record(),run:crypto.randomUUID(),history:record().history.concat(snapshot(saved))}));
+          return;
+        }
+        add(route,"h3","Индивидуальная инструкция по рядам");
+        add(route,"p","Для резинки возьми спицы своего образца резинки, для глади — спицы выбранной плотности. Ориентиры оригинала 4,5 и 5 мм соответственно. При расчёте по этикетке проверь плотность на этих спицах. Читай ряды сверху вниз. Номера после разделения переда отсчитываются от низа каждой стороны.");
+        const routeKey=[key,instruction.size,"rows-v"+instruction.version,record().run,root.YarnAIGarmentPoloPlan.fingerprint(instruction.steps)].join("/");
+        renderJournal(route,instruction,routeKey,progress() || undefined,journal=>save({...record(),journal}));
+      } catch(e) {add(route,"p","Построение остановлено. "+(e.userMessage || e.message));}
+    }
     function refresh() {
       form.hidden = mode.value!=="personal";
+      route.hidden=form.hidden;
+      button.disabled=!!conflict();
       host.parentElement.classList.toggle("anthony-personal-mode",!form.hidden);
       authorPanel.hidden = !form.hidden || !hasAuthor;
       authorHint.hidden = !form.hidden || hasAuthor;
       if (!form.hidden) {
         const current = values();
-        renderResult(result,api.calculate(current,sizes),current);
+        const g=api.calculate(current,sizes);
+        renderResult(result,g,current);
+        renderRoute(g);
       }
     }
     function changed() {
@@ -126,7 +184,7 @@
       button.disabled = true;
       mode.disabled = true;
       for (const c of Object.values(controls)) c.disabled = true;
-      try { await save({version:1,key,mode:mode.value,input:values()}); }
+      try { if (!conflict()) await save({...record(),...(progress()?{journal:progress()}:{})}); }
       catch (error) { status.textContent = "Сохранение не выполнено. "+(error.userMessage || error.message); }
       finally {
         button.disabled = false; mode.disabled = false;

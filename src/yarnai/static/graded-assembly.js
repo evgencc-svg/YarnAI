@@ -104,9 +104,11 @@
       if (saved.waiting!==undefined) {
         check(step && saved.waiting===step.id && saved.draft && Object.entries(saved.draft).every(([id,value])=>
           step.fields.some(f=>f.id===id) && Number.isFinite(value) && value>0),"Черновик замеров относится к другой операции.");
+        if(saved.draftPhotos!==undefined) check(Array.isArray(saved.draftPhotos) && saved.draftPhotos.every(id=>
+          photos.some(p=>p.photo_id===id && p.purpose===purpose(key,step.id) && !p.deleted_at)),"Снимок незаконченного шага недоступен.");
       }
     }
-    let held=model.held, active=0;
+    let held=model.initialHeld ?? model.held, active=0;
     const used=new Set();
     for (const [index,r] of records.entries()) {
       const step=model.steps[index];
@@ -117,6 +119,7 @@
       for (const f of step.fields) {
         const value=r.values[f.id];
         check(Number.isFinite(value) && value>0,"Введи фактический замер или пересчёт: "+f.label+".");
+        if (f.min!==undefined) check(value>=f.min,"Замер меньше необходимого для прохода головы. Проверь растяжимость и закрытие края.");
         if (f.expected!==null) {
           const type=["height","needle"].includes(f.id)?"measurement":"stitch_count";
           const unit=f.id==="needle"?"мм":type==="measurement"?"см":"п.";
@@ -129,6 +132,11 @@
       for (const edge of step.edges || []) {
         check(!used.has(edge),"Этот край уже соединён.");
         used.add(edge);
+      }
+      if(step.id==="neck" && model.initialHeld===0) check(r.values.stretch>=r.values.relaxed,"Растянутый край меньше измеренного в покое. Повтори оба замера по одному контуру.");
+      if (step.deposit!==undefined) {
+        check(held===0 && step.deposit===model.held,"Держатель спинки уже занят или расходится с расчётом.");
+        held=step.deposit;
       }
       if (step.consume) {
         check(step.consume==="back_neck" && held===model.held && held>0,"Держатель уже использован.");

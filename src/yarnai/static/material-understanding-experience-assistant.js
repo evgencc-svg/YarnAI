@@ -226,6 +226,11 @@
       const saved = context.project.draft_input?.anthony_personal_fit;
       globalObject.YarnAIAnthonyFitView.mount(get("#anthony-mode"), {
         key,sizes,saved,hasAuthor:!!selectedSize && sizes.includes(selectedSize),authorPanel:panel,
+        readTrim() {
+          const reading=globalObject.YarnAIPatternSourceInstructionEvidence.readGradedSource(source.text,sizes[0]);
+          return globalObject.YarnAIGradedAssembly.read(reading,source.text);
+        },
+        renderJournal:renderCheckpointJournal,
         async save(record) {
           await repository.updateProject(projectId,{draft_input:{...context.project.draft_input,anthony_personal_fit:record}},{baseRevision:revision});
           await loadContext();
@@ -386,16 +391,44 @@
       const model=api.build(spec,panels,sleeves);
       const key=[projectId,source.sourceFileId,digest,spec.size,globalObject.YarnAIGarmentPoloPlan.fingerprint(model)].join("/");
       const saved=context.project.draft_input?.graded_assembly;
+      const revision=context.project.revision;
+      renderCheckpointJournal(area,model,key,saved,async journal=>{
+        await repository.updateProject(projectId,{draft_input:{...context.project.draft_input,graded_assembly:journal}},{baseRevision:revision});
+        await loadContext();renderCurrent();
+      },false);
+    } catch(error) { add(area,"p","Сборка остановлена. "+(error.userMessage || error.message)); }
+  }
+
+  function renderCheckpointJournal(area,model,key,saved,persist,personal=true) {
+    function add(parent,tag,text) {
+      const node=document.createElement(tag);
+      if (text) node.textContent=text;
+      parent.append(node);
+      return node;
+    }
+    const api=globalObject.YarnAIGradedAssembly;
+    try {
       const photos=context.aggregate.photos;
       const state=api.inspect(model,key,saved,photos);
       const step=state.next;
 
       add(area,"p","Оба плеча соедини до набора горловины. Для парных швов показан один порядок сторон. Автор разрешает обработку готового изделия по желанию.");
+      if(personal) {
+        const nav=add(area,"nav");
+        for(const [piece,label] of Object.entries({...globalObject.YarnAIAnthonyInstruction.names,assembly:"Сборка"})) {
+          const link=add(nav,"a",label+" ");
+          link.href="#personal-step-"+model.steps.find(s=>(s.piece || "assembly")===piece).id;
+        }
+        const link=add(nav,"a","Продолжить с сохранённого шага");
+        link.href="#personal-checkpoint";
+      }
       const list=add(area,"ol");
       for (const [i,item] of model.steps.entries()) {
         const row=add(list,"li");
+        if(personal) row.id="personal-step-"+item.id;
         add(row,"strong",item.title+". ");
         add(row,"span",item.guide);
+        if(item.piece) renderRows(row,item);
         if (i<state.records.length) {
           const record=state.records[i];
           add(row,"p","Отмечено вручную. "+item.fields.map(f=>f.label+" — "+record.values[f.id]).join(", "));
@@ -403,9 +436,11 @@
         }
       }
       add(area,"p","Сопряжение оката с проймой требует реальных измерений. Точный счёт неразличимых петель по фотографии невозможен.");
-      add(area,"p","По журналу сборки отмечено "+state.records.length+" из "+model.steps.length+". Расчётный остаток на держателе "+state.held+" п., на спицах отделки "+state.active+" п.");
+      add(area,"p",(personal?"В личном журнале отмечено ":"По журналу сборки отмечено ")+state.records.length+" из "+model.steps.length+". Расчётный остаток на держателе "+state.held+" п., на спицах отделки "+state.active+" п.");
       if (!step) { add(area,"p","Выполнение отмечено пользователем. Физическая посадка отдельно не проверена."); return; }
-      add(area,"h4","Контрольная точка · "+step.title);
+      const current=add(area,"h4","Контрольная точка · "+step.title);
+      if(personal) current.id="personal-checkpoint";
+      if(step.piece) renderRows(area,step,true);
       if (saved?.waiting===step.id) add(area,"p","Ожидается замер или более информативный снимок.");
       add(area,"p",step.guide+" Для сверки сними этот участок сверху. Для длины покажи начало, конец и деления ленты в плоскости детали. При нечётких петлях пересчитай их вручную.");
       const form=add(area,"form");
@@ -426,8 +461,23 @@
             (v.capFront-v.armFront).toLocaleString("ru")+" см, сзади "+(v.capBack-v.armBack).toLocaleString("ru")+" см. Допуск автора неизвестен. Проверь распределение на намётке.";
         });
       }
+      if(personal && (step.id==="neck" || /^(shoulder|side|sleeve)-(left|right)$/.test(step.id))) {
+        const output=add(form,"p");
+        const compare=()=>{
+          const v=Object.fromEntries(Object.entries(fields).map(([k,input])=>[k,input.valueAsNumber]));
+          const fmt=n=>n.toLocaleString("ru",{maximumFractionDigits:2});
+          if(step.id==="neck") {
+            output.textContent=v.trimGauge>0?"По плотности полотна отделки окружность "+fmt(model.neck.total*10/v.trimGauge)+" см. Закрытый край измерь отдельно в покое и при свободном растяжении.":"Измерь плотность и обе окружности обработанной отделки.";
+          } else {
+            const delta=(v.front??v.a)-(v.back??v.b);
+            output.textContent=Number.isFinite(delta)?"Разница измеренных краёв "+fmt(delta)+" см. Совмести метки на намётке и подтверди шов только после проверки изделия.":"Измерь оба края по линии будущего шва.";
+          }
+        };
+        form.addEventListener("input",compare);
+        compare();
+      }
       const purpose=api.purpose(key,step.id);
-      const present=photos.filter(p=>p.purpose===purpose && !p.deleted_at);
+      const present=photos.filter(p=>p.purpose===purpose && !p.deleted_at && (!personal || saved?.draftPhotos?.includes(p.photo_id)));
       for (const photo of present) showPhoto(form,photo);
       const label=add(form,"label","Фото для ручной сверки ");
       const upload=add(label,"input"); upload.type="file";upload.accept="image/jpeg,image/png,image/webp";upload.multiple=true;
@@ -437,7 +487,6 @@
       add(form,"button","Отметить выполнение").type="submit";
       const wait=add(form,"button","Сохранить точку до замера");wait.type="button";
       const msg=add(form,"p");msg.setAttribute("role","status");
-      const revision=context.project.revision;
       async function save(complete) {
         if (busy) return;
         busy=true;
@@ -447,21 +496,42 @@
           const records=complete?[...state.records,record]:state.records;
           const draft=Object.fromEntries(Object.entries(record.values).filter(([,v])=>Number.isFinite(v)));
           const payload=complete?{key,records}:{key,records,waiting:step.id,draft};
+          if(personal && !complete) payload.draftPhotos=present.map(p=>p.photo_id);
           api.inspect(model,key,api.journal(payload),photos);
           for (const file of upload.files) {
             const bitmap=await createImageBitmap(file);
             bitmap.close();
             const photo=await repository.addPhoto(projectId,file,{purpose,display_name:file.name});
             if (complete && !record.photos.includes(photo.photo_id)) record.photos.push(photo.photo_id);
+            if (personal && !complete && !payload.draftPhotos.includes(photo.photo_id)) payload.draftPhotos.push(photo.photo_id);
           }
-          await repository.updateProject(projectId,{draft_input:{...context.project.draft_input,graded_assembly:api.journal(payload)}},{baseRevision:revision});
-          await loadContext();renderCurrent();
+          await persist(api.journal(payload));
         } catch(error) { msg.textContent=error.userMessage || error.message; }
         finally { busy=false; }
       }
       form.addEventListener("submit",event=>{event.preventDefault();save(true);});
       wait.addEventListener("click",()=>save(false));
     } catch(error) { add(area,"p","Сборка остановлена. "+(error.userMessage || error.message)); }
+
+    function renderRows(parent,item,open=false) {
+      const detail=add(parent,"details");
+      add(detail,"summary","Действия по рядам · "+(item.end-item.start));
+      function fill() {
+        if (!detail.open || detail.children.length>1) return;
+        const table=add(detail,"table");
+        const head=add(table,"tr");
+        for(const h of ["Ряд","Сторона","Высота от набора, см","Было","Действие","Стало"]) add(head,"th",h);
+        for(const e of model.pieces[item.piece].events.slice(item.start,item.end)) {
+          const row=add(table,"tr");
+          const part=e.part==="right"?" · правая":e.part==="left"?" · левая":"";
+          for(const value of [e.row || "Набор", (e.side==="RS"?"Лицевая":e.side==="WS"?"Изнаночная":"—")+part,
+            e.heightCm.toLocaleString("ru",{maximumFractionDigits:2}),String(e.before),globalObject.YarnAIAnthonyInstruction.describe(e),String(e.active)]) add(row,"td",value);
+        }
+      }
+      detail.addEventListener("toggle",fill);
+      detail.open=open;
+      fill();
+    }
 
     function showPhoto(parent,photo) {
       const button=add(parent,"button","Открыть снимок · "+photo.display_name);button.type="button";
