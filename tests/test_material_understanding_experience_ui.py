@@ -90,6 +90,8 @@ def test_assets_and_scripts_are_connected_in_dependency_order() -> None:
         "/static/graded-assembly.js",
         "/static/anthony-personal-fit.js",
         "/static/anthony-personal-instruction.js",
+        "/static/pattern-execution-vision-review.js",
+        "/static/anthony-photo-review.js",
         "/static/anthony-personal-fit-view.js",
         "/static/material-understanding-experience-assistant.js",
     ]

@@ -477,3 +477,37 @@ def test_browser_cannot_override_provider_or_model() -> None:
         validate_review_request(payload)
 
     assert raised.value.code == "review_request_schema_invalid"
+
+
+def test_anthony_budget_is_explicit_atomic_and_survives_restart(tmp_path):
+    from yarnai.polo_vision_runtime import PoloVisionGateway
+    path = tmp_path / "receipt.sqlite"
+    payload = request_payload()
+    identity = payload["identity"]
+    identity.update(action_id="anthony.back-rib", step_id="anthony.back-rib",
+                    checkpoint_identity={"checkpoint_id":"anthony.back-rib.photo","revision":1,"fingerprint":"fnv1a32:12345678"})
+    payload["current_execution_state"]["identity"] = deepcopy(identity)
+    with pytest.raises(VisionReviewError) as invalid:
+        validate_review_request(payload)
+    assert invalid.value.code == "review_photo_mime_invalid"
+    illustration = (Path(__file__).parents[1] / "docs/evidence/2026-11-22/polo-vision/correct.png").read_bytes()
+    payload["photos"][0].update(mime_type="image/png", content_base64=base64.b64encode(illustration).decode(),
+                                sha256=hashlib.sha256(illustration).hexdigest())
+    class RefusingTransport:
+        calls = 0
+        def post_json(self, *args, **kwargs):
+            self.calls += 1
+            raise ConnectionError("controlled failure")
+    transport = RefusingTransport()
+    def gateway(limit):
+        return PoloVisionGateway(enabled_settings(), "fixture", path, transport, anthony_limit=limit)
+    with TestClient(create_app(vision_gateway=gateway(0))) as client:
+        assert not client.get("/api/v1/vision-reviews/configuration?flow=anthony").json()["enabled"]
+    for limit, error in [(0,"review_limit"),(1,"provider_unavailable"),(1,"review_already_reserved")]:
+        with pytest.raises(VisionReviewError) as raised:
+            gateway(limit).review(payload)
+        assert raised.value.code == error
+    payload["review_session_id"] = "fresh-operation"
+    with pytest.raises(VisionReviewError) as raised:
+        gateway(1).review(payload)
+    assert raised.value.code == "review_limit" and transport.calls == 1

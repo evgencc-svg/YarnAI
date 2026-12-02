@@ -69,7 +69,7 @@ class ReviewJournal:
         if current and current[0] > identity["session_revision"]:
             raise VisionReviewError("review_stale", "Шаг уже изменился.", status_code=409)
 
-    def reserve(self, request):
+    def reserve(self, request, *, anthony_limit=None):
         ident = request["identity"]
         binding = packed(ident)
         digest = hashlib.sha256(packed(request).encode()).hexdigest()
@@ -107,6 +107,13 @@ class ReviewJournal:
                 db.execute("INSERT INTO reviews(id,payload_hash,scope,revision,binding,result,provider_status) VALUES (?,?,?,?,?,?,?)",
                            (request["review_session_id"],digest,self.scope(ident),ident["session_revision"],binding,packed(result),"replay"))
                 return result
+            if anthony_limit is not None:
+                used, = db.execute(
+                    "SELECT count(*) FROM reviews WHERE json_extract(binding, '$.step_id') LIKE 'anthony.%' "
+                    "AND coalesce(provider_status, '') != 'replay'"
+                ).fetchone()
+                if used >= anthony_limit:
+                    raise VisionReviewError("review_limit", "Лимит фотопроверок Anthony исчерпан.", status_code=429)
             try:
                 db.executemany("INSERT INTO reviewed_images VALUES (?,?)",
                                [(binding, p["sha256"]) for p in request["photos"]])
@@ -174,7 +181,8 @@ def actionable_result(result):
 class PoloVisionGateway(VisionReviewGateway):
     local_only = True
 
-    def __init__(self, settings, credential, path, transport=None):
+    def __init__(self, settings, credential, path, transport=None, *, anthony_limit=0):
+        self.anthony_limit = anthony_limit
         self.journal = ReviewJournal(path)
         self.provider = MeteredProvider(credential, self.journal, transport or UrllibJsonTransport())
         super().__init__(settings, provider=self.provider, state_verifier=self.journal)
@@ -186,7 +194,10 @@ class PoloVisionGateway(VisionReviewGateway):
         if (not self.enabled or not checkpoint or identity["action_id"] != identity["step_id"]
             or not checkpoint["checkpoint_id"].startswith(identity["step_id"] + ".")):
             raise VisionReviewError("polo_checkpoint_required", "Нужна контрольная точка поло.", status_code=409)
-        replay = self.journal.reserve(request)
+        limit = self.anthony_limit if identity["step_id"].startswith("anthony.") else None
+        if limit is not None and limit <= 0:
+            raise VisionReviewError("review_limit", "Бюджет фотопроверок Anthony не включён.", status_code=429)
+        replay = self.journal.reserve(request, anthony_limit=limit)
         if replay:
             return actionable_result(replay)
         operation = request["review_session_id"]
@@ -224,4 +235,6 @@ def configured_gateway():
     if not settings.credential_configured or settings.model != DEFAULT_MODEL:
         return VisionReviewGateway(VisionGatewaySettings())
     path = os.getenv("YARNAI_VISION_JOURNAL") or Path.home() / ".yarnai" / "polo-vision.sqlite3"
-    return PoloVisionGateway(settings, os.environ["OPENAI_API_KEY"], path)
+    limit = os.getenv("YARNAI_ANTHONY_VISION_MAX_REQUESTS", "0")
+    return PoloVisionGateway(settings, os.environ["OPENAI_API_KEY"], path,
+                             anthony_limit=int(limit) if re.fullmatch(r"[0-9]{1,6}", limit) else 0)

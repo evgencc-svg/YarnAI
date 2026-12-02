@@ -253,7 +253,8 @@
       {id:"relaxed",label:"Окружность закрытого края в покое, см",expected:null},
       {id:"stretch",label:"Окружность свободно растянутого закрытого края, см",expected:null,min:g.head});
     const steps=Object.values(pieces).flatMap(p=>p.steps).concat(finish.steps);
-    return {version:1,size,held,initialHeld:0,pieces,neck,steps};
+    return {version:1,size,held,initialHeld:0,pieces,neck,steps,
+      gauges:{main:g.gauge,rib:{stitchesPerCm:g.hemRib.fabric/g.hemRib.actual,rowsPerCm:g.rib.rows/g.rib.height},source:g.source}};
   }
   function describe(e) {
     const knit=e.side==="RS"?"лицевыми":"изнаночными";

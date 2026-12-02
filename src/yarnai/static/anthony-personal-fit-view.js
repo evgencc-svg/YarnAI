@@ -151,12 +151,22 @@
         const instruction=root.YarnAIAnthonyInstruction.build(g,readTrim());
         if(instruction.waiting) {add(route,"p","Предварительный маршрут. "+instruction.waiting);return;}
         if(conflict()) {
-          action(route,"Сохранить прежнюю работу и начать пересчитанный маршрут",()=>save({...record(),run:crypto.randomUUID(),history:record().history.concat(snapshot(saved))}));
+          action(route,"Сохранить прежнюю работу и начать пересчитанный маршрут",()=>{
+            const run=crypto.randomUUID();
+            const next={...record(),run,history:record().history.concat(snapshot(saved))};
+            if(progress()?.photoControl) {
+              next.journal=root.YarnAIGradedAssembly.journal({key:routeIdentity(run),records:[],photoControl:{from:0,attempts:[]}});
+            }
+            return save(next);
+          });
           return;
         }
         add(route,"h3","Индивидуальная инструкция по рядам");
         add(route,"p","Для резинки возьми спицы своего образца резинки, для глади — спицы выбранной плотности. Ориентиры оригинала 4,5 и 5 мм соответственно. При расчёте по этикетке проверь плотность на этих спицах. Читай ряды сверху вниз. Номера после разделения переда отсчитываются от низа каждой стороны.");
-        const routeKey=[key,instruction.size,"rows-v"+instruction.version,record().run,root.YarnAIGarmentPoloPlan.fingerprint(instruction.steps)].join("/");
+        function routeIdentity(run) {
+          return [key,instruction.size,"rows-v"+instruction.version,run,root.YarnAIGarmentPoloPlan.fingerprint(instruction.steps)].join("/");
+        }
+        const routeKey=routeIdentity(record().run);
         renderJournal(route,instruction,routeKey,progress() || undefined,journal=>save({...record(),journal}));
       } catch(e) {add(route,"p","Построение остановлено. "+(e.userMessage || e.message));}
     }

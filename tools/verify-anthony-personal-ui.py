@@ -15,11 +15,12 @@ from pathlib import Path
 from websockets.sync.client import connect
 
 parser=argparse.ArgumentParser()
-parser.add_argument("phase",choices=["create","reopen","execute","finished"])
+parser.add_argument("phase",choices=["create","reopen","execute","finished","photo","photo-reopen","source-photos"])
 parser.add_argument("pdf",type=Path)
 parser.add_argument("scratch",type=Path)
 parser.add_argument("--windowed",action="store_true")
 parser.add_argument("--port",type=int,default=18748)
+parser.add_argument("--reference-dir",type=Path)
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]
 pdf=args.pdf.resolve()
@@ -30,7 +31,11 @@ profile=scratch/"edge"
 windowed=args.windowed
 port=args.port
 origin=f"http://127.0.0.1:{port}"
-env={**os.environ,"PYTHONPATH":str(root/"src")}
+env={**os.environ,"PYTHONPATH":os.pathsep.join([str(root/"src"),str(root/"tools"),os.environ.get("PYTHONPATH","")]),
+     "YARNAI_VISION_ENABLED":"false"}
+photo_trial=args.phase.startswith("photo")
+if photo_trial:
+    env["ANTHONY_TEST_DIRECTORY"]=str(scratch)
 fixtures=json.loads(subprocess.check_output(["node","-e","console.log(JSON.stringify(require('./tests-js/fixtures/anthony-fit.cjs')))"],cwd=root,encoding="utf8"))
 # Isolated, artificial attachment. A single image pixel carries no fabric evidence.
 photo=scratch/"TEST-pixel.png"
@@ -50,7 +55,8 @@ def waitfor(fn,desc):
 def get(u):return urllib.request.urlopen(u,timeout=2).read()
 with socket.socket() as probe:probe.bind(("127.0.0.1",port))
 log=(scratch/"server.log").open("w")
-sv=subprocess.Popen([sys.executable,"-m","uvicorn","yarnai.http:app","--host","127.0.0.1","--port",str(port)],env=env,stdout=log,stderr=log)
+application=["anthony_photo_trial:fixture_app","--factory"] if photo_trial else ["yarnai.http:app"]
+sv=subprocess.Popen([sys.executable,"-m","uvicorn",*application,"--host","127.0.0.1","--port",str(port)],env=env,stdout=log,stderr=log)
 browser=None
 try:
     waitfor(lambda:get(origin+"/"),"server startup")
@@ -116,7 +122,11 @@ try:
             label=f"{i+1}-{j+1}"
             manifest=scratch/(label+".json")
             data={**figure,**gauge}
-            if args.phase=="create":
+            if (photo_trial or args.phase=="source-photos") and (i or j):continue
+            if args.phase=="photo-reopen":
+                from anthony_photo_trial import run_edge
+                run_edge(globals(),True)
+            elif args.phase in {"create","photo","source-photos"}:
                 nav(origin+"/")
                 wait("location.pathname==='/' && document.readyState==='complete'")
                 act("[data-create-destination*='intent=pattern_source']")
@@ -133,6 +143,14 @@ try:
                 js("var mode="+elt("#anthony-mode select[name=mode]")+"; mode.value='personal'; mode.dispatchEvent(new Event('change',{bubbles:true}));")
                 edit(data)
                 wait(elt("#personal-checkpoint")+"?.innerText.includes('Набор')")
+                if args.phase=="source-photos":
+                    from anthony_photo_trial import real_files
+                    real_files(globals(),args.reference_dir)
+                    continue
+                if photo_trial:
+                    from anthony_photo_trial import run_edge
+                    run_edge(globals(),False)
+                    continue
                 assert not js(elt(sel+" form")+".checkValidity()")
                 file_input(sel+" input[type=file]",photo)
                 count=int(js(elt("#personal-checkpoint + details tr:last-child td:last-child")+".innerText"))

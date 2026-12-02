@@ -186,7 +186,7 @@
   }
 
   async function fetchGatewayConfiguration(flow = "") {
-    const response = await globalObject.fetch("/api/v1/vision-reviews/configuration" + (flow === "polo" ? "?flow=polo" : ""), {
+    const response = await globalObject.fetch("/api/v1/vision-reviews/configuration" + (["polo","anthony"].includes(flow) ? "?flow="+flow : ""), {
       method: "GET", credentials: "same-origin", cache: "no-store",
     });
     if (!response.ok) return normalizeGatewayConfiguration(null);
@@ -207,6 +207,7 @@
         body?.error?.code || "vision_gateway_unavailable",
         "Автоматическая фотопроверка недоступна. Можно продолжить без фотопроверки.",
       );
+      error.httpStatus = response.status;
       throw error;
     }
     return body;

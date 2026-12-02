@@ -101,11 +101,14 @@
       const {checksum,...payload}=saved;
       check(checksum===plan.fingerprint(payload),"Контрольная сумма сохранённого журнала не совпадает.");
       const step=model.steps[records.length];
+      if(saved.photoControl!==undefined) check(model.pieces && Number.isSafeInteger(saved.photoControl?.from) &&
+        saved.photoControl.from>=0 && saved.photoControl.from<=records.length && Array.isArray(saved.photoControl.attempts),
+        "Нарушена привязка истории фотопроверок.");
       if (saved.waiting!==undefined) {
         check(step && saved.waiting===step.id && saved.draft && Object.entries(saved.draft).every(([id,value])=>
-          step.fields.some(f=>f.id===id) && Number.isFinite(value) && value>0),"Черновик замеров относится к другой операции.");
+          step.fields.some(f=>f.id===id) && Number.isFinite(value) && (saved.photoControl || value>0)),"Черновик замеров относится к другой операции.");
         if(saved.draftPhotos!==undefined) check(Array.isArray(saved.draftPhotos) && saved.draftPhotos.every(id=>
-          photos.some(p=>p.photo_id===id && p.purpose===purpose(key,step.id) && !p.deleted_at)),"Снимок незаконченного шага недоступен.");
+          saved.photoControl || photos.some(p=>p.photo_id===id && p.purpose===purpose(key,step.id) && !p.deleted_at)),"Снимок незаконченного шага недоступен.");
       }
     }
     let held=model.initialHeld ?? model.held, active=0;
@@ -116,6 +119,13 @@
         Object.keys(r.values).length===step.fields.length, "Нарушена последовательность или отсутствует контрольная точка.");
       check(Array.isArray(r.photos) && r.photos.every(id=>photos.some(p=>p.photo_id===id && p.purpose===purpose(key,step.id) && !p.deleted_at)),
         "Сохранённый снимок контрольной точки недоступен.");
+      if(saved.photoControl && index>=saved.photoControl.from) {
+        const api=root.YarnAIAnthonyPhoto || require("./anthony-photo-review.js");
+        const ctx=api.context(model,key,{next:step,records:records.slice(0,index)});
+        const attempt=saved.photoControl.attempts.filter(a=>a.step===step.id).at(-1);
+        check(api.canAdvance(attempt,ctx,r.values,r.photoRow,r.photos.map(id=>photos.find(p=>p.photo_id===id))),
+          "Для отметки этой операции нужна успешная проверка текущих снимков и замеров.");
+      }
       for (const f of step.fields) {
         const value=r.values[f.id];
         check(Number.isFinite(value) && value>0,"Введи фактический замер или пересчёт: "+f.label+".");

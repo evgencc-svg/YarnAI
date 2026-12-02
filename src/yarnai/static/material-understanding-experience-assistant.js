@@ -411,6 +411,29 @@
       const photos=context.aggregate.photos;
       const state=api.inspect(model,key,saved,photos);
       const step=state.next;
+      const photoApi=globalObject.YarnAIAnthonyPhoto;
+      const control=personal?saved?.photoControl:undefined;
+      function history(parent,id) {
+        const entries=control?.attempts.filter(a=>a.step===id) || [];
+        if(!entries.length) return;
+        const details=add(parent,"details");details.open=step?.id===id;
+        add(details,"summary","История фотопроверок · "+entries.length);
+        for(const [index,attempt] of entries.entries()) {
+          add(details,"h5","Проверка "+(index+1)+" · "+attempt.title);
+          add(details,"p",attempt.numeric.status==="PASS" && !attempt.numeric.lines.length?
+            "В этой точке числовых полей нет.":"Числа · "+photoApi.statusText[attempt.numeric.status]+". "+
+            [...attempt.numeric.lines,...attempt.numeric.missing].join(". "));
+          if(attempt.numeric.failed.length) add(details,"p","Расхождение. "+attempt.numeric.failed.join(". ")+". Повтори замер или пересчёт по таблице текущего участка.");
+          const v=attempt.visual;
+          add(details,"p","Фото · "+photoApi.statusText[v.status]+". "+attempt.source+". Уверенность: "+v.confidence+".");
+          for(const line of [...v.seen,...v.missing,...v.issues,v.next]) if(line) add(details,"p",line);
+          for(const id of attempt.photos) {
+            const photo=photos.find(p=>p.photo_id===id && !p.deleted_at);
+            if(photo) showPhoto(details,photo);
+            else add(details,"p","Исходный снимок недоступен. Приложи свежий снимок для повторной проверки.");
+          }
+        }
+      }
 
       add(area,"p","Оба плеча соедини до набора горловины. Для парных швов показан один порядок сторон. Автор разрешает обработку готового изделия по желанию.");
       if(personal) {
@@ -433,6 +456,7 @@
           const record=state.records[i];
           add(row,"p","Отмечено вручную. "+item.fields.map(f=>f.label+" — "+record.values[f.id]).join(", "));
           for (const id of record.photos) showPhoto(row,photos.find(p=>p.photo_id===id));
+          history(row,item.id);
         }
       }
       add(area,"p","Сопряжение оката с проймой требует реальных измерений. Точный счёт неразличимых петель по фотографии невозможен.");
@@ -444,6 +468,8 @@
       if (saved?.waiting===step.id) add(area,"p","Ожидается замер или более информативный снимок.");
       add(area,"p",step.guide+" Для сверки сними этот участок сверху. Для длины покажи начало, конец и деления ленты в плоскости детали. При нечётких петлях пересчитай их вручную.");
       const form=add(area,"form");
+      const ctx=personal?photoApi.context(model,key,state):null;
+      if(personal) for(const line of ctx.guide) add(form,"p",line);
       const fields={};
       for (const f of step.fields) {
         const label=add(form,"label",f.label+" ");
@@ -477,17 +503,101 @@
         compare();
       }
       const purpose=api.purpose(key,step.id);
-      const present=photos.filter(p=>p.purpose===purpose && !p.deleted_at && (!personal || saved?.draftPhotos?.includes(p.photo_id)));
+      const available=photos.filter(p=>p.purpose===purpose && !p.deleted_at);
+      const present=personal?(saved?.draftPhotos || []).map(id=>available.find(p=>p.photo_id===id)).filter(Boolean):available;
       for (const photo of present) showPhoto(form,photo);
       const label=add(form,"label","Фото для ручной сверки ");
       const upload=add(label,"input"); upload.type="file";upload.accept="image/jpeg,image/png,image/webp";upload.multiple=true;
+      let camera;
+      if(personal && navigator.maxTouchPoints>0) {
+        const cameraLabel=add(form,"label","Снять фото камерой ");
+        camera=add(cameraLabel,"input");camera.type="file";camera.accept=upload.accept;
+        camera.setAttribute("capture","environment");
+      }
+      function selectedFiles() {return [...upload.files,...(camera?.files || [])];}
+      const prior=control?.attempts.at(-1);
+      let actualRow;
+      if(control && ctx.row!==null) {
+        const rowLabel=add(form,"label","Номер завершённого ряда по твоему счётчику (набор — 0) ");
+        actualRow=add(rowLabel,"input");actualRow.type="number";actualRow.min="0";actualRow.step="1";
+        actualRow.name="photoRow";
+        if(saved.photoRow!=null) actualRow.value=saved.photoRow;
+      }
+      if(control) {
+        add(form,"p","Фотоконтроль включён. Сначала сохрани снимки и числа. Новый набор снимков заменит текущий для следующей попытки. Размеры детали сверяются до 1 мм. Допуск посадки определяют на изделии.");
+        add(form,"p","Кнопка проверки сначала сверяет данные на устройстве. При включённой владельцем модели она отправит сохранённые снимки и описание этой точки на сервер анализа. Запрос может стоить денег.");
+        history(form,step.id);
+      }
+      if(personal) {
+        const reviewButton=add(form,"button",control?"Проверить сохранённые снимки и замеры":"Включить обязательный фотоконтроль с этой точки");
+        reviewButton.type="button";
+        reviewButton.addEventListener("click",()=>control?review():save(false,true));
+      }
       const confirmLabel=add(form,"label");
       const confirm=add(confirmLabel,"input"); confirm.type="checkbox";confirm.required=true;
       confirmLabel.append(" Я проверил(а) указанные детали, замеры и совмещение краёв на изделии.");
       add(form,"button","Отметить выполнение").type="submit";
       const wait=add(form,"button","Сохранить точку до замера");wait.type="button";
       const msg=add(form,"p");msg.setAttribute("role","status");
-      async function save(complete) {
+      function currentValues() {
+        return Object.fromEntries(Object.entries(fields).filter(([,i])=>Number.isFinite(i.valueAsNumber)).map(([k,i])=>[k,i.valueAsNumber]));
+      }
+      function rowNumber() {return Number.isSafeInteger(actualRow?.valueAsNumber) && actualRow.valueAsNumber>=0?actualRow.valueAsNumber:null;}
+      function draft(metadata,photoControl) {
+        return {key,records:state.records,waiting:step.id,draft:currentValues(),draftPhotos:metadata.map(m=>m.photo_id),
+          photoRow:rowNumber(),photoControl};
+      }
+      async function review() {
+        if(busy) return;
+        if(selectedFiles().length) {msg.textContent="Сначала сохрани выбранные снимки кнопкой «Сохранить точку до замера».";return;}
+        busy=true;
+        const values=currentValues(), row=rowNumber(), payload=draft(present,control);
+        const numeric=photoApi.numbers(ctx,values,row), binding=photoApi.binding(ctx,values,row,present);
+        let visual,source="Локальная проверка";
+        try {
+          if(numeric.status!=="PASS") visual=photoApi.retake("Сначала проверь фактические числа в этой точке.");
+          else {
+            if(!present.length || present.length!==(saved.draftPhotos || []).length) throw new Error("Нужен сохранённый снимок текущей детали.");
+            const blobs=await photoApi.readBoundPhotos(repository,projectId,purpose,present);
+            if(present.some(m=>photos.some(p=>p.sha256===m.sha256 && p.purpose?.startsWith("assembly.") && p.purpose!==purpose)))
+              throw new Error("Эти байты уже привязаны к другой детали или версии. Сними текущий участок заново.");
+            photoApi.checkFiles(blobs.map(p=>p.blob));
+            for(const p of blobs) {
+              const reason=await photoApi.quality(p.blob);
+              if(reason) {visual=photoApi.retake(reason);break;}
+            }
+            if(!visual) {
+              if(prior?.binding===binding && ["PASS","WARNING"].includes(prior.visual.status)) {
+                msg.textContent="Результат сохранён. Для повторной фотопроверки приложи свежие снимки.";return;
+              }
+              const gateway=globalObject.YarnAIPatternExecutionVisionReview;
+              const configuration=await gateway.fetchGatewayConfiguration("anthony");
+              if(!configuration.enabled) throw new Error("Модель недоступна. Снимки сохранены. Повтори проверку после подключения.");
+              source=configuration.model==="anthony-test-adapter"?"Имитация ответа модели":"Ответ модели "+configuration.model;
+              const request=photoApi.request(ctx,present,values,row);
+              request.automaticReview=configuration;
+              const wire=await gateway.buildServerRequest({visionReview:request},blobs);
+              visual=photoApi.validateResult(request,await gateway.submitServerReview(wire),ctx.checks);
+            }
+          }
+        } catch(e) {
+          const reason=e.httpStatus===429?"Лимит запросов исчерпан.":e.httpStatus===409?"Повторный или устаревший запрос остановлен.":
+            e.httpStatus?"Сервис не завершил проверку.":e instanceof TypeError?"Связь с сервисом прервана.":e.message;
+          visual=photoApi.retake(reason);
+        } finally {
+          if(visual && form.isConnected) {
+            try {
+              if(photoApi.binding(ctx,currentValues(),rowNumber(),present)!==binding || selectedFiles().length)
+                throw new Error("Данные изменились во время проверки. Сохрани текущий ввод и повтори.");
+              const attempt={step:step.id,title:step.title,binding,photos:payload.draftPhotos,numeric,visual,source};
+              payload.photoControl={...control,attempts:[...control.attempts,attempt]};
+              await persist(api.journal(payload));
+            } catch(e) {msg.textContent=e.userMessage || e.message;}
+          }
+          busy=false;
+        }
+      }
+      async function save(complete,enable=false) {
         if (busy) return;
         busy=true;
         try {
@@ -496,9 +606,25 @@
           const records=complete?[...state.records,record]:state.records;
           const draft=Object.fromEntries(Object.entries(record.values).filter(([,v])=>Number.isFinite(v)));
           const payload=complete?{key,records}:{key,records,waiting:step.id,draft};
+          const guarded=control || (enable?{from:state.records.length,attempts:[]}:null);
+          if(guarded) {
+            payload.photoControl=guarded;
+            if(!complete) payload.photoRow=rowNumber();
+            if(complete) {
+              if(selectedFiles().length || present.length!==saved.draftPhotos?.length || !photoApi.canAdvance(prior,ctx,record.values,rowNumber(),present))
+                throw new Error("Сначала пройди числовую и визуальную проверку с текущими снимками и замерами.");
+              await photoApi.readBoundPhotos(repository,projectId,purpose,present);
+              record.photoRow=rowNumber();
+            }
+          }
           if(personal && !complete) payload.draftPhotos=present.map(p=>p.photo_id);
           api.inspect(model,key,api.journal(payload),photos);
-          for (const file of upload.files) {
+          const files=selectedFiles();
+          if(guarded && files.length) {
+            photoApi.checkFiles(files);
+            payload.draftPhotos=[];
+          }
+          for (const file of files) {
             const bitmap=await createImageBitmap(file);
             bitmap.close();
             const photo=await repository.addPhoto(projectId,file,{purpose,display_name:file.name});
