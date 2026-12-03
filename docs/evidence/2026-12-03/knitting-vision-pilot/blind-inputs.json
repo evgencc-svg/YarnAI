@@ -1,0 +1,40 @@
+{
+  "protocol": "738e9e4c3eb1036d335e551d538332ac7e68ea074a72df7a9ebe2f7e7c330fa5",
+  "catalog_lock": "e6d4c7ac0a7291d284a60b3ffc02495831e6eabf73f4d38c3a3e3be48ffddbfd",
+  "cases": [
+    {
+      "id": "v01",
+      "image_sha256": "38874bb3ee72151dffbc88f86966daad013a5a6377b0ad1cb9171cdce5be40cb",
+      "dimensions": [
+        1280,
+        960
+      ],
+      "bytes": 1964831,
+      "png_metadata": {},
+      "normalized_prompt_sha256": "f82ab78e56603898763df2809cebc1d0696c9b1e76beef7e1857677f23fb200a"
+    },
+    {
+      "id": "v02",
+      "image_sha256": "72b5579a617ab40c0e511a74c05d026554f0939eacb1e378ab388ed4545cdd66",
+      "dimensions": [
+        1280,
+        960
+      ],
+      "bytes": 2319555,
+      "png_metadata": {},
+      "normalized_prompt_sha256": "f82ab78e56603898763df2809cebc1d0696c9b1e76beef7e1857677f23fb200a"
+    },
+    {
+      "id": "v12",
+      "image_sha256": "902c8e389baed8dbf4c143afea7b8fb7b161b24544bb8c0b76d883596e17e312",
+      "dimensions": [
+        8,
+        6
+      ],
+      "bytes": 169,
+      "png_metadata": {},
+      "normalized_prompt_sha256": "f82ab78e56603898763df2809cebc1d0696c9b1e76beef7e1857677f23fb200a"
+    }
+  ],
+  "real_dispatches": 0
+}

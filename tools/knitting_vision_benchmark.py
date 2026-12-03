@@ -1,5 +1,6 @@
 """Independent knitting benchmark. prepare/report are offline; run requires a scoped approval."""
 import argparse
+import base64
 import json
 import os
 import sys
@@ -13,6 +14,8 @@ from yarnai.polo_vision_runtime import PoloVisionGateway, ReviewJournal, packed
 from yarnai.vision_review import DEFAULT_MODEL, VisionGatewaySettings, VisionReviewError, validate_provider_verdict
 
 REAL_LEDGER = Path.home() / ".yarnai" / "knitting-vision-5d.sqlite3"
+PILOT_LEDGER = REAL_LEDGER.with_name("knitting-vision-5e.sqlite3")
+PILOT_CASES = ("v01", "v02", "v12")
 RESERVE = Decimal("0.15")
 RUBRIC = ("advice_matches", "executable", "protects_fabric", "manual_check", "retake", "next_checkpoint")
 
@@ -24,6 +27,12 @@ def protocol():
                  "static/anthony-photo-review.js", "static/pattern-execution-vision-review.js",
                  "static/garment-polo-plan.js", "static/garment-set-in-geometry.js"))]
     return digest(packed([LOCK, DEFAULT_MODEL, *[digest(p.read_text("utf8").encode()) for p in paths]]).encode())
+
+
+def pilot_catalog(catalog):
+    cases = [c for c in catalog["cases"] if c["id"] in PILOT_CASES and c["split"] == "dev"]
+    require(tuple(c["id"] for c in cases) == PILOT_CASES, "Pilot split mismatch")
+    return dict(catalog, cases=cases, sources={c["source"]: catalog["sources"][c["source"]] for c in cases})
 
 
 def check_approval(approval, catalog):
@@ -48,6 +57,8 @@ def ledger(path):
         db.execute("""CREATE TABLE IF NOT EXISTS trials (
             id TEXT PRIMARY KEY, operation TEXT UNIQUE, authorization TEXT, experiment TEXT,
             reserve TEXT, raw TEXT, error TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS trial_requests (
+            id TEXT PRIMARY KEY REFERENCES trials(id), request TEXT NOT NULL)""")
     return journal
 
 
@@ -58,10 +69,14 @@ def reserve(journal, case, operation, approval, cap):
                                (approval["protocol"],)).fetchone(), "Existing experiment uses a different revision")
         if db.execute("SELECT 1 FROM trials WHERE id=?", (case,)).fetchone():
             return False
-        rows = db.execute("""SELECT reserve,cost_usd FROM trials LEFT JOIN reviews ON reviews.id=operation
-                             WHERE authorization=?""", (key,)).fetchall()
-        charges = sum(Decimal(cost if cost is not None else held) for held, cost in rows)
-        require(len(rows) < approval["max_requests"] and charges + RESERVE <= cap,
+        rows = db.execute("""SELECT reserve,cost_usd,error,result,authorization FROM trials
+                             LEFT JOIN reviews ON reviews.id=operation""").fetchall()
+        require(all(not error and result and cost is not None and
+                    Decimal(0) <= Decimal(cost) <= Decimal(held)
+                    for held, cost, error, result, _ in rows),
+                "Trial stopped: unresolved prior attempt or exceeded reserve")
+        costs = [Decimal(cost) for _, cost, _, _, authorization in rows if authorization == key]
+        require(len(costs) < approval["max_requests"] and sum(costs) + RESERVE <= cap,
                 "Approved budget or attempt limit exhausted")
         db.execute("INSERT INTO trials(id,operation,authorization,experiment,reserve) VALUES(?,?,?,?,?)",
                    (case, operation, key, approval["protocol"], str(RESERVE)))
@@ -76,9 +91,14 @@ class CaptureResponse:
     def post_json(self, endpoint, payload, **kwargs):
         require(payload["model"] == DEFAULT_MODEL and payload["max_output_tokens"] == 3000
                 and payload["tools"] == [] and payload["store"] is False, "Unpriced request")
+        payload = dict(payload, service_tier="default")
+        with self.journal.transaction() as db:
+            db.execute("INSERT INTO trial_requests(id,request) VALUES(?,?)", (self.case, packed(payload)))
         response = self.transport.post_json(endpoint, payload, **kwargs)
         with self.journal.transaction() as db:
             db.execute("UPDATE trials SET raw=? WHERE id=?", (packed(response), self.case))
+        require(response.get("model") == DEFAULT_MODEL and response.get("service_tier") == "default",
+                "Unpriced response model or service tier")
         return response
 
 
@@ -101,7 +121,8 @@ def execute(approval, catalog, prepared, journal, credential, transport):
             break
         with journal.transaction() as db:
             cost, = db.execute("SELECT cost_usd FROM reviews WHERE id=?", (args["operation"],)).fetchone()
-        require(cost is not None and Decimal(cost) <= RESERVE, "Unknown or excessive usage; inspect journal")
+        require(cost is not None and Decimal(0) <= Decimal(cost) <= RESERVE,
+                "Unknown or excessive usage; inspect journal")
 
 
 def records(journal, prepared):
@@ -119,15 +140,17 @@ def records(journal, prepared):
             except ValueError:
                 error = "ui_validation_failed"
         provider_json = json.loads(raw) if raw else None
+        declared = None
         model_verdict = None
         model_error = None
         if provider_json is not None:
             try:
                 inner = extract_structured_output(provider_json)
+                declared = inner.get("verdict")
                 model_verdict = validate_provider_verdict(inner, prepared[case][1], VisionGatewaySettings())["verdict"]
             except ValueError as exc:
                 model_error = getattr(exc, "code", "invalid_response")
-        results[case] = dict(raw=provider_json, model_verdict=model_verdict, model_error=model_error,
+        results[case] = dict(raw=provider_json, declared_verdict=declared, model_verdict=model_verdict, model_error=model_error,
                              receipt=receipt, visual=visual,
                              error=error, provider_status=status, cost_usd=cost,
                              usage=json.loads(usage) if usage else None)
@@ -224,22 +247,38 @@ def main():
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--fetch", action="store_true", help="Download missing public originals only")
     parser.add_argument("--approval", type=Path)
+    parser.add_argument("--pilot", action="store_true", help="Only the three frozen 5E development cases")
+    parser.add_argument("--ui-images", type=Path, help="Save the three verified pilot PNGs for offline browser tests")
     parser.add_argument("--grades", type=Path)
     options = parser.parse_args()
+    require(not options.ui_images or (options.pilot and options.command == "prepare"),
+            "UI images require offline pilot preparation")
     catalog = load_dataset()
+    path = REAL_LEDGER
+    if options.pilot:
+        catalog = pilot_catalog(catalog)
+        path = PILOT_LEDGER
     if options.command == "run":
         require(options.approval is not None, "Authorized budget $0. No request sent.")
         approval = json.loads(options.approval.read_text("utf-8-sig"))
         check_approval(approval, catalog)
+        if options.pilot:
+            require(tuple(approval["cases"]) == PILOT_CASES and approval["max_requests"] == 3
+                    and Decimal(str(approval["max_usd"])) == 3 * RESERVE, "Pilot scope mismatch")
     require(not options.fetch or options.command == "prepare", "Only prepare may fetch public originals")
     prepared = prepare(catalog, options.cache, options.fetch)
     if options.command == "prepare":
+        if options.ui_images:
+            options.ui_images.mkdir(parents=True, exist_ok=True)
+            for case, (_, request) in prepared.items():
+                image = base64.b64decode(request["photos"][0]["content_base64"], validate=True)
+                (options.ui_images / (case + ".png")).write_bytes(image)
         print(packed(dict(protocol=protocol(), model=DEFAULT_MODEL, sources=len(catalog["sources"]),
                           checked_cases=list(prepared), paid_requests=0)))
         return
     if options.command == "run":
-        execute(approval, catalog, prepared, ledger(REAL_LEDGER), os.getenv("OPENAI_API_KEY"), UrllibJsonTransport())
-    results = records(ledger(REAL_LEDGER), prepared) if REAL_LEDGER.exists() else {}
+        execute(approval, catalog, prepared, ledger(path), os.getenv("OPENAI_API_KEY"), UrllibJsonTransport())
+    results = records(ledger(path), prepared) if path.exists() else {}
     grades = json.loads(options.grades.read_text("utf-8-sig")) if options.grades else {}
     print(json.dumps(dict(protocol=protocol(), model=DEFAULT_MODEL, records=results, grades=grades,
                           charged_from_usage_usd=str(sum(Decimal(r["cost_usd"] or "0") for r in results.values())),

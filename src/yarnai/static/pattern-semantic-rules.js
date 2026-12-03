@@ -145,14 +145,31 @@
   }
 
   function contextLines(context) { const lines = []; const text = context.normalized.text; let start = 0; while (start <= text.length) { const newline = text.indexOf("\n", start); const end = newline < 0 ? text.length : newline; lines.push({ context, text: text.slice(start, end), lower: text.slice(start, end).toLowerCase(), start, end }); if (newline < 0) break; start = newline + 1; } return lines; }
-  function allLines(contexts) { return contexts.flatMap(contextLines); }
+  // Each analysis builds a fresh array of immutable source contexts. Reuse its
+  // offsets across extraction rules without retaining finished analyses.
+  const linesByContexts = new WeakMap();
+  const sectionsByContexts = new WeakMap();
+  function allLines(contexts) {
+    if (!linesByContexts.has(contexts)) linesByContexts.set(contexts, contexts.flatMap(contextLines));
+    return linesByContexts.get(contexts);
+  }
   function sectionHeading(line) {
     const trimmed = line.lower.trim(); if (!trimmed) return null; const colon = trimmed.indexOf(":"); const candidate = (colon >= 0 && colon <= 80 ? trimmed.slice(0, colon) : trimmed).trim();
     for (const [type, terms] of Object.entries(SECTION_RULES)) for (const term of terms) if (candidate === term || (colon < 0 && candidate.startsWith(`${term} `) && ["sizes", "tools"].includes(type))) return { type, contentStart: colon >= 0 ? line.text.indexOf(":") + 1 : term.length, title: candidate };
     return null;
   }
   function sectionedLines(contexts) {
-    const values = []; for (const context of contexts) { let section = null; for (const line of contextLines(context)) { const heading = sectionHeading(line); if (heading) section = heading.type; values.push({ ...line, section, heading }); } } return values;
+    if (sectionsByContexts.has(contexts)) return sectionsByContexts.get(contexts);
+    let previousContext, section;
+    const values = allLines(contexts).map(line => {
+      if (line.context !== previousContext) section = null;
+      previousContext = line.context;
+      const heading = sectionHeading(line);
+      if (heading) section = heading.type;
+      return { ...line, section, heading };
+    });
+    sectionsByContexts.set(contexts, values);
+    return values;
   }
   function constructionSequence(contexts) {
     const assembly = sectionedLines(contexts).filter(line => ["back", "front", "sleeves", "finishing"].includes(line.heading?.type));

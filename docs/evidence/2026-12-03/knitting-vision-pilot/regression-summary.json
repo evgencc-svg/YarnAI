@@ -1,0 +1,125 @@
+[
+  {
+    "local_log": "cycle5e-js-final.log",
+    "sha256": "ee80fe6a2ef971e6b182f1c2d8e5c8f59a72a9cb50ea634e203b455fd8310850",
+    "lines": [
+      "✔ one million characters complete within a bounded local runtime (1353.2871ms)",
+      "ℹ tests 3191",
+      "ℹ pass 3191",
+      "ℹ fail 0",
+      "ℹ skipped 0",
+      "ℹ duration_ms 1438626.3596"
+    ]
+  },
+  {
+    "local_log": "cycle5e-python-release.log",
+    "sha256": "a17e073400542adca826ffe7492132c4413a9ce81293a87d11e61e7c3729c7b1",
+    "lines": [
+      "SKIPPED [1] tests\\test_postgresql_cloud_integration.py:41: TEST_DATABASE_URL does not point to PostgreSQL",
+      "1664 passed, 1 skipped in 97.82s (0:01:37)"
+    ]
+  },
+  {
+    "local_log": "cycle5e-postgres-verified.log",
+    "sha256": "d7a6d42f41f10ac04ba09fa4f2e07c5fe2cede6c1d4ef86e9ca583f95330d411",
+    "lines": [
+      "1 passed in 25.64s"
+    ]
+  },
+  {
+    "local_log": "cycle5e-legacy.log",
+    "sha256": "d1003f040683dd2ac8b6643c502e3e1591ef5f18be855b7c1148d7dc44167474",
+    "lines": [
+      "new after 52",
+      "Readback OK",
+      "new after 40",
+      "Readback OK",
+      "new reopen 52",
+      "Readback OK",
+      "new reopen 40",
+      "Readback OK",
+      "PDF SHA-256 7b17fa107ee3b5bfac5fe8cc2a0cf95d1d8e2fce4e616eaa7cffd404ff61de3c",
+      "PASS Edge interface: missing rows blocked, 108 stitches, 168 rows, reload and reopen, source recovered, 36 steps, band and collar tables, assembly.",
+      "Independent browser restart recovered identical 14 steps"
+    ]
+  },
+  {
+    "local_log": "cycle5e-ui-verified.log",
+    "sha256": "3c354cb7c02f293e0284af2c3c952d8aba82e4f8f852037eddf8730f9cf742ed",
+    "lines": [
+      "PASS v12 local rejection and v02 simulated warning both block progress"
+    ]
+  },
+  {
+    "local_log": "cycle5e-ui-verified-reopen.log",
+    "sha256": "8b680497873a5ba3ead968820ce597092447eb9922d05a17491727650cb4ffbd",
+    "lines": [
+      "PASS fresh Edge, restored photo and warning, simulated recheck, no duplicate, manual advance, archived version",
+      "photo-reopen 1-1 PASS"
+    ]
+  },
+  {
+    "local_log": "cycle5e-ten-create.log",
+    "sha256": "e30991657960ecbf6de54c054479a4576f07ce039acc133d95b94b1ec4a77a08",
+    "lines": [
+      "create 1-1 PASS",
+      "create 1-2 PASS",
+      "create 2-1 PASS",
+      "create 2-2 PASS",
+      "create 3-1 PASS",
+      "create 3-2 PASS",
+      "create 4-1 PASS",
+      "create 4-2 PASS",
+      "create 5-1 PASS",
+      "create 5-2 PASS"
+    ]
+  },
+  {
+    "local_log": "cycle5e-ten-reopen.log",
+    "sha256": "bb9da031d5fe66e1316a25a9607c6cd41caa7712c313a76235a97d2c42b62c18",
+    "lines": [
+      "reopen 1-1 PASS",
+      "reopen 1-2 PASS",
+      "reopen 2-1 PASS",
+      "reopen 2-2 PASS",
+      "reopen 3-1 PASS",
+      "reopen 3-2 PASS",
+      "reopen 4-1 PASS",
+      "reopen 4-2 PASS",
+      "reopen 5-1 PASS",
+      "reopen 5-2 PASS"
+    ]
+  },
+  {
+    "local_log": "cycle5e-ten-execute.log",
+    "sha256": "10549df74d0f9d57bce252657f89e407ac93d37dc010724c40f550adc88c95ab",
+    "lines": [
+      "execute 1-1 PASS",
+      "execute 1-2 PASS",
+      "execute 2-1 PASS",
+      "execute 2-2 PASS",
+      "execute 3-1 PASS",
+      "execute 3-2 PASS",
+      "execute 4-1 PASS",
+      "execute 4-2 PASS",
+      "execute 5-1 PASS",
+      "execute 5-2 PASS"
+    ]
+  },
+  {
+    "local_log": "cycle5e-ten-finished.log",
+    "sha256": "934a12a2dc270dc8728b2b149d2050c72ccaeb618a6a9a0da0ae2b1940132562",
+    "lines": [
+      "finished 1-1 PASS",
+      "finished 1-2 PASS",
+      "finished 2-1 PASS",
+      "finished 2-2 PASS",
+      "finished 3-1 PASS",
+      "finished 3-2 PASS",
+      "finished 4-1 PASS",
+      "finished 4-2 PASS",
+      "finished 5-1 PASS",
+      "finished 5-2 PASS"
+    ]
+  }
+]

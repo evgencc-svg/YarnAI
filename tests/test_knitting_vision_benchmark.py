@@ -38,6 +38,7 @@ class Simulation:
         self.mode, self.count = mode, 0
 
     def post_json(self, endpoint, wire, **kwargs):
+        assert wire["service_tier"] == "default"
         self.count += 1
         if self.mode == "timeout":
             raise TimeoutError()
@@ -54,8 +55,11 @@ class Simulation:
                       provider="openai", model=DEFAULT_MODEL)
         if self.mode == "unsupported":
             result["observations"] = []
+        output_tokens = 20_000 if self.mode == "over_reserve" else 10
+        usage = dict(input_tokens=20, output_tokens=output_tokens, total_tokens=20 + output_tokens)
         return dict(model=DEFAULT_MODEL, status="completed", id="simulation",
-                    usage=dict(input_tokens=20, output_tokens=10, total_tokens=30),
+                    service_tier="priority" if self.mode == "other_tier" else "default",
+                    usage=None if self.mode == "missing_usage" else usage,
                     output=[dict(type="message", content=[dict(type="output_text",
                                  text="broken" if self.mode == "malformed" else json.dumps(result))])])
 
@@ -63,6 +67,9 @@ class Simulation:
 def test_frozen_sources_and_split(tmp_path):
     data = dataset.load_dataset()
     assert len(data["sources"]) == 11 and len(data["cases"]) == 16
+    pilot = bench.pilot_catalog(data)
+    assert [case["id"] for case in pilot["cases"]] == ["v01", "v02", "v12"]
+    assert set(pilot["sources"]) == {"s01", "s02"}
     case = data["cases"][0]
     for field in ("author", "license", "license_url", "description", "page"):
         bad = deepcopy(data)
@@ -163,15 +170,23 @@ def test_score_independently():
         bench.metrics(cases, records, grades)
 
 
-def test_continue_next_case_without_repaying_unknown_delivery(example):
+@pytest.mark.parametrize("mode", ["stop", "timeout", "missing_usage", "over_reserve", "other_tier"])
+def test_unresolved_delivery_stops_other_cases_after_reopen(example, mode):
     approval, catalog, prepared, journal = example
-    transport = Simulation("stop")
-    with pytest.raises(KeyboardInterrupt):
+    transport = Simulation(mode)
+    if mode in ("timeout", "other_tier"):
         bench.execute(approval, catalog, prepared, journal, "fixture", transport)
+    else:
+        with pytest.raises(KeyboardInterrupt if mode == "stop" else ValueError):
+            bench.execute(approval, catalog, prepared, journal, "fixture", transport)
     transport.mode = "ok"
     journal = bench.ledger(journal.path)
-    bench.execute(approval, catalog, prepared, journal, "fixture", transport)
+    with pytest.raises(ValueError, match="Trial stopped"):
+        bench.execute(approval, catalog, prepared, journal, "fixture", transport)
     results = bench.records(journal, prepared)
-    assert transport.count == 2 and results["v01"]["raw"] is None
-    assert results["v02"]["visual"]["status"] == "PASS"
-    assert bench.metrics(catalog["cases"], results, {})["by_split"]["dev"]["missed"] == 1
+    assert transport.count == 1 and set(results) == {"v01"}
+    if mode == "other_tier":
+        assert results["v01"]["raw"]["service_tier"] == "priority" and results["v01"]["cost_usd"] is None
+    with journal.transaction() as db:
+        wire, = db.execute("SELECT request FROM trial_requests").fetchone()
+    assert json.loads(wire)["model"] == DEFAULT_MODEL and "Authorization" not in wire

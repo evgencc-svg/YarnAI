@@ -20,8 +20,9 @@ def fixture_app():
             if scenario == "offline":
                 raise ConnectionError("controlled model refusal")
             context = json.loads(request["input"][1]["content"][0]["text"])
-            outcome = "correction_required" if scenario == "warning" else "verified_continue"
-            observations = [{"check": check, "finding": "BROKEN_COLUMN@center" if check == "construction_detail" and scenario == "warning" else "OK@whole",
+            warnings = {"warning": "BROKEN_COLUMN@center", "simulated-drop": "DROPPED@center"}
+            outcome = "correction_required" if scenario in warnings else "verified_continue"
+            observations = [{"check": check, "finding": warnings.get(scenario, "OK@whole") if check == "construction_detail" else "OK@whole",
                              "photo_sha256": context["photo_hashes_in_image_order"][0], "reliability": "visible_reliable"}
                             for check in context["allowed_checks"]]
             result = dict(schema_version=1, identity=context["identity"], verdict=outcome,
@@ -81,15 +82,34 @@ def run_edge(ui, reopen):
         with sqlite3.connect(scratch / "receipts.sqlite") as db:
             return db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
     manifest = scratch / "photo-project.json"
+    # Optional 5E UI regression. Only the image bytes are real, the verdicts are fixtures.
+    pilot = ui["args"].reference_dir.resolve() if ui["args"].reference_dir else None
+    if pilot:
+        from knitting_vision_dataset import load_dataset
+        expected = {c["id"]: c["image_sha256"] for c in load_dataset()["cases"]}
+        for case in ("v01", "v02", "v12"):
+            assert hashlib.sha256((pilot / (case + ".png")).read_bytes()).hexdigest() == expected[case]
+
+    def evidence(name):
+        if pilot:
+            (scratch / (name + ".txt")).write_text(js(text), encoding="utf-8")
+
     if reopen:
         before = total()
         ui["project"](json.loads(manifest.read_text()))
-        contains("Сервис не завершил проверку")
+        if pilot:
+            contains("Проверь, есть ли свободная петля")
+            ui["cmd"]("Page.reload")
+            contains("Проверь, есть ли свободная петля")
+        else:
+            contains("Сервис не завершил проверку")
         contains("Расхождение")
-        contains("Проследи дорожку")
+        if not pilot:
+            contains("Проследи дорожку")
         assert js(elt(form+" [name=photoRow]")+".value") != ""
-        button("Открыть снимок · ambiguous.png")
-        wait("Array.from(document.querySelectorAll("+json.dumps(form+" img")+")).some(i=>i.naturalWidth===820)")
+        button("Открыть снимок · " + ("v02.png" if pilot else "ambiguous.png"))
+        preview_width = 1280 if pilot else 820
+        wait("Array.from(document.querySelectorAll("+json.dumps(form+" img")+")).some(i=>i.naturalWidth===" + str(preview_width) + ")")
         assert total() == before
     else:
         manifest.write_text(json.dumps({"id":js("new URLSearchParams(location.search).get('project')")}))
@@ -114,29 +134,47 @@ def run_edge(ui, reopen):
         button("Проверить сохранённые снимки")
         contains(needle)
     if not reopen:
-        save_photo(ui["photo"],height+3)
+        save_photo(pilot / "v12.png" if pilot else ui["photo"],height+3)
         check("pass","Расхождение.")
         assert total()==0
         fill(form,{"measured":height})
         check("pass","Приблизь камеру")
         assert total()==0
-        save_photo(root/"docs/evidence/2026-11-22/polo-vision/shape.png",height)
-        check("warning","Проследи дорожку")
+        evidence("v12-local")
+        if pilot:
+            js(elt(form+" input[type=checkbox]")+".checked=true")
+            act(form+" button[type=submit]")
+            contains("Сначала пройди числовую")
+        save_photo(pilot / "v02.png" if pilot else root/"docs/evidence/2026-11-22/polo-vision/shape.png",height)
+        if pilot:
+            check("simulated-drop", "Проверь, есть ли свободная петля")
+        else:
+            check("warning","Проследи дорожку")
         assert total()==1
         js(elt(form+" input[type=checkbox]")+".checked=true")
         act(form+" button[type=submit]")
         contains("Сначала пройди числовую")
+        if pilot:
+            evidence("v02-simulated")
+            print("PASS v12 local rejection and v02 simulated warning both block progress", flush=True)
+            return
         save_photo(root/"docs/evidence/2026-11-22/polo-vision/ambiguous.png",height)
         check("offline","Сервис не завершил проверку")
         assert total()==2
         print("PASS numerical mismatch, local low resolution, warning, cannot skip, replacement, model refusal", flush=True)
     else:
-        save_photo(root/"docs/evidence/2026-11-22/polo-vision/correct.png",height)
+        save_photo(pilot / "v01.png" if pilot else root/"docs/evidence/2026-11-22/polo-vision/correct.png",height)
         check("pass","Фото · совпадает")
         before=total()
         button("Проверить сохранённые снимки")
         contains("Результат сохранён")
         assert total()==before
+        evidence("v01-simulated")
+        if pilot:
+            js(elt(form+" input[type=checkbox]")+".checked=false")
+            act(form+" button[type=submit]")
+            wait(elt("#personal-checkpoint")+".innerText.includes('Высота резинки')")
+            assert not js(elt(form+" input[type=checkbox]")+".checked")
         scroll=elt("#personal-checkpoint")
         wait(elt(form+" details h5:last-of-type")+"?.getClientRects().length")
         js(elt(form+" details h5:last-of-type")+".scrollIntoView()")
@@ -153,4 +191,4 @@ def run_edge(ui, reopen):
         button("Восстановить версию")
         wait(scroll+".innerText.includes('Переход')")
         assert total()==before
-        print("PASS fresh Edge, source bytes, values, warning/refusal history, successful recheck, no duplicate, archived version",flush=True)
+        print("PASS fresh Edge, restored photo and warning, simulated recheck, no duplicate, manual advance, archived version",flush=True)
