@@ -1,0 +1,26 @@
+{
+  "protocol": "738e9e4c3eb1036d335e551d538332ac7e68ea074a72df7a9ebe2f7e7c330fa5",
+  "baseline_commit": "b6d5b96c2b732a284983e6ec2f5f2a6eda686551",
+  "reserved_at_utc": "2026-12-03 14:41:33",
+  "request_body_canonical_sha256": "571f532203c4316536883b366473c85a4d59fb8aac66fad327f17cda567047d3",
+  "image_sha256": "38874bb3ee72151dffbc88f86966daad013a5a6377b0ad1cb9171cdce5be40cb",
+  "operation": "63b9c8ec74b9fce92155eaf0c60a9dc2055bd82f90b5be375c67c3c5e4a5e54c",
+  "model": "gpt-5.6-terra",
+  "service_tier": "default",
+  "case": "v01",
+  "reserve_usd": "0.15",
+  "provider_http_status": 429,
+  "provider_error": {
+    "code": "credit_balance_exhausted",
+    "type": "insufficient_quota"
+  },
+  "model_response": null,
+  "provider_usage": null,
+  "actual_charge_usd": null,
+  "dispatches": 1,
+  "retries": 0,
+  "unattempted": [
+    "v02",
+    "v12"
+  ]
+}
